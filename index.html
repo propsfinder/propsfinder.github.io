@@ -81,7 +81,7 @@ button{cursor:pointer}
 
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.scroll::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.src{font-size:10px;opacity:.5;margin-top:6px}.muh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px}.muh .fm{font-family:"Barlow Condensed";font-weight:800;font-size:17px;color:var(--neon)}.muh .vs2{opacity:.5;margin:0 4px}.mua{margin-top:10px;width:100%;background:transparent;border:1px solid var(--neon);color:var(--neon);border-radius:10px;padding:8px;font-weight:700;cursor:pointer}.mua[aria-pressed="true"]{background:var(--neon);color:#05210f}</style></head><body>
+.src{font-size:10px;opacity:.5;margin-top:6px}.muh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px}.muh .fm{font-family:"Barlow Condensed";font-weight:800;font-size:17px;color:var(--neon)}.muh .vs2{opacity:.5;margin:0 4px}.mua{margin-top:10px;width:100%;background:transparent;border:1px solid var(--neon);color:var(--neon);border-radius:10px;padding:8px;font-weight:700;cursor:pointer}.mua[aria-pressed="true"]{background:var(--neon);color:#05210f}.na{opacity:.4}</style></head><body>
 
 <style>
 .top{padding:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
@@ -254,8 +254,9 @@ const CC={SUN:["#d4202a","#fff"],CRY:["#1b458f","#c4122e"],NFO:["#dd0000","#fff"
 const ink=h=>{const n=parseInt(h.slice(1).padEnd(6,h.slice(1)),16),r=n>>16&255,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#06120c":"#fff"};
 function cb(t,sm){const c=CC[t]||["#2a3b31","#5ef08c"];return `<span class="cb${sm?" s":""}" style="background:${c[0]};color:${ink(c[0])};--b2:${c[1]}" aria-hidden="true">${t}</span>`}
 const LG=["All","Premier League","La Liga","Serie A","Bundesliga"];
-const MK={shots:{n:"Shots",l:[1,2,3],o:"shots",lab:"Shots"},sot:{n:"On target",l:[1,2],o:null,lab:"Shots on target"},
- fouls:{n:"Fouls",l:[1,2,3],o:"fouls",lab:"Fouls committed"},fw:{n:"Fouled",l:[1,2,3],o:"fw",lab:"Fouls won"},card:{n:"Booked",l:[1],o:"card",lab:"To be booked"},mu:{n:"Matchups",l:[1],o:null,lab:"Fouled v fouler"}};
+const MK={shots:{n:"Shots",l:[1,2,3,4],o:"shots",lab:"Shots"},sot:{n:"On target",l:[1,2,3],o:null,lab:"Shots on target"},
+ ib:{n:"In box",l:[1,2,3],o:null,lab:"Shots inside the box"},ob:{n:"Outside box",l:[1,2],o:null,lab:"Shots outside the box"},hd:{n:"Headers",l:[1,2],o:null,lab:"Headed shots"},
+ fouls:{n:"Fouls",l:[1,2,3],o:"fouls",lab:"Fouls committed"},fw:{n:"Fouled",l:[1,2,3,4],o:"fw",lab:"Fouls won"},card:{n:"Booked",l:[1],o:"card",lab:"To be booked"},mu:{n:"Matchups",l:[1],o:null,lab:"Fouled v fouler"}};
 const S={g:"All",m:"all",k:"sot",l:1,q:"",st:false,up:true,od:false,so:"hit",xi:true,fav:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("pf3")||"{}"));S.q="";S.up=true}catch(e){}
 const $=i=>document.getElementById(i);
@@ -283,6 +284,7 @@ let FAV=[];try{FAV=JSON.parse(localStorage.getItem("pffav")||"[]")}catch(e){}
 const fk=p=>p.t+"|"+p.n,isFav=p=>FAV.includes(fk(p));
 function streak(seq,l){if(!seq)return 0;let c=0;for(const v of seq){if(v>=l)c++;else break}return c}
 function f3(seq){if(!seq||seq.length<4)return 0;return seq.slice(0,3).reduce((a,b)=>a+b,0)/3-seq.reduce((a,b)=>a+b,0)/seq.length}
+for(const k of ["ib","ob","hd"])if(!P.some(p=>p[k]))delete MK[k];
 function team(t){const m=MATCH.find(x=>x.a===t||x.b===t);return m}
 function rows(){
  const mt=MATCH.find(x=>x.id===S.m),mk=MK[S.k],q=S.q.trim().toLowerCase();
@@ -300,7 +302,7 @@ function rows(){
   else{seq=p[S.k];if(!seq||!seq.length)continue;n=seq.length;h=seq.filter(v=>v>=S.l).length;avg=seq.reduce((a,b)=>a+b,0)/n}
   const odds=S.l===1&&mk.o?p.o[mk.o]:null;
   const hr=h/n, edge=odds?hr-1/odds:null;
-  if(S.od&&!odds)continue;
+  if(S.od&&S.l===1&&mk.o&&!odds)continue;
   out.push({p,h,n,hr,seq,avg,odds,edge,fm:f3(seq),sk:seq?streak(seq,S.l):0});
  }
  const sh=x=>(x.h+1)/(x.n+2);const base=(a,b)=>sh(b)-sh(a)||b.hr-a.hr||(b.edge??-9)-(a.edge??-9)||b.n-a.n||(b.avg??0)-(a.avg??0);
@@ -432,7 +434,7 @@ function mbHtml(){const mk=new Date().toISOString().slice(0,7),mine=BETS.filter(
  <p class="rg">Saved on this phone only. Bet what you can afford to lose. 18+ · BeGambleAware.org</p></div>`}
 function drawMB(){const el=$("mybets");el.hidden=!MBO;if(MBO)el.innerHTML=mbHtml()}
 let PS=null;
-const SMK=[["shots","Shots",1],["sot","Shots on target",1],["fouls","Fouls",1],["fw","Fouled",1],["shots","Shots",2],["fouls","Fouls",2],["fw","Fouled",2]];
+const SMK=[["shots","Shots",1],["sot","Shots on target",1],["fouls","Fouls",1],["fw","Fouled",1],["shots","Shots",2],["fouls","Fouls",2],["fw","Fouled",2]].concat(MK.ib?[["ib","Shots in box",1],["ob","Shots outside box",1],["hd","Headed shots",1]]:[]);
 function psHtml(p){const m=mOf(p.t);
  const rowsH=SMK.map(([k,lab,l])=>{const seq=p[k];if(!seq||!seq.length)return"";const h=seq.filter(v=>v>=l).length,n=seq.length,sh=(h+1)/(n+2),o=l===1&&MK[k].o?p.o[MK[k].o]:null;
   const kk=`${p.t}|${p.n}|${k}|${l}`,on=SLIP.some(s=>s.k===kk);
@@ -495,7 +497,7 @@ function draw(){
  const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
  const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
  $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Propsfinder pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:"no odds"}</span>${EX.dp&&EX.dp[m.id]?`<span class="dpm">2nd opinion (DataPitch): ${esc(EX.dp[m.id].n)} ${esc(EX.dp[m.id].mk)}</span>`:""}</button>`).join("")}</div></div>`:"";
- $("stb").setAttribute("aria-pressed",S.st);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
+ $("stb").setAttribute("aria-pressed",S.st);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("odb").classList.toggle("na",!(S.l===1&&MK[S.k]&&MK[S.k].o));$("odb").title=S.l===1?"":"Odds are only for 1+ lines";$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
  $("list").innerHTML=r.length?r.map((x,i)=>{
   const p=x.p,c=cls(x.hr),on=SLIP.some(s=>s.k===key(p));
   const mini=x.seq?`<div class="mini">${x.seq.map(v=>`<i class="${v>=S.l?"h":""}">${v}</i>`).join("")}</div>`:"";
