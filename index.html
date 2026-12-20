@@ -12,6 +12,20 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+@media(min-width:1040px){.wrap{max-width:1180px}.main{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;align-items:start}.side-col{position:sticky;top:150px}.hero{margin-top:0}.lh{padding-top:0}.hn{font-size:48px}}
+.bpg h3{font:600 12px/1 Inter,sans-serif;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:16px 2px 8px}
+.bpg .bl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.bpg .bl::-webkit-scrollbar{display:none}
+@media(min-width:1040px){.bpg .bl{display:grid;grid-template-columns:1fr 1fr;overflow:visible}}
+.bc{flex:none;width:170px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+@media(min-width:1040px){.bc{width:auto}}
+.bc small{display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc b{display:block;font-size:14px;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .k{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:22px}
+.bc span{font-size:11px;color:var(--mut)}
+.xi{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;padding:1px 5px;border-radius:5px;margin-left:6px;vertical-align:middle;background:rgba(79,163,255,.15);color:#8cc4ff}
+.xi.c{background:rgba(94,240,140,.15);color:var(--neon)}
+.ps .pr{display:block;margin-top:3px;font-size:13px;font-weight:700;color:var(--ink)}.ps .pr em{font-style:normal;font-size:11px;font-weight:700;margin-left:4px}
+
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.scroll::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -100,7 +114,7 @@ body.has-slip{padding-bottom:70px}
 .b.x i{background:var(--line)}.b.x em{color:var(--mut)}
 .bf{font-size:10px;color:var(--mut);margin-top:4px;text-align:right}
 </style>
-<div class="wrap"><div id="hero" aria-live="polite"></div></div>
+<div class="wrap main"><aside class="side-col"><div id="hero" aria-live="polite"></div><div id="bpg"></div></aside><section class="list-col">
 
 <style>
 .lh{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;padding:12px 2px 6px;text-transform:uppercase;letter-spacing:.06em}
@@ -137,11 +151,10 @@ body.has-slip{padding-bottom:70px}
 .side .mini{margin-top:6px}.side .mini i{height:16px;font-size:10px}
 .side.r{text-align:right}
 </style>
-<div class="wrap">
-<div class="lh"><span id="lt">Players</span><span>Hit rate</span></div>
+<div class="lh"><span id="lt">Players</span><span>Hit rate · price</span></div>
 <div id="list" aria-live="polite"></div>
+</section></div>
 <div id="slip" hidden></div>
-</div>
 
 <style>
 footer{margin-top:20px;border-top:1px solid var(--line);padding:16px 0 34px;color:var(--mut);font-size:12px}
@@ -224,7 +237,7 @@ function rows(){
   if(S.od&&!odds)continue;
   out.push({p,h,n,hr,seq,avg,odds,edge,fm:f3(seq)});
  }
- const base=(a,b)=>b.hr-a.hr||(b.edge??-9)-(a.edge??-9)||b.n-a.n||(b.avg??0)-(a.avg??0);
+ const sh=x=>(x.h+1)/(x.n+2);const base=(a,b)=>sh(b)-sh(a)||b.hr-a.hr||(b.edge??-9)-(a.edge??-9)||b.n-a.n||(b.avg??0)-(a.avg??0);
  const f={hit:base,val:(a,b)=>(b.edge??-9)-(a.edge??-9)||base(a,b),avg:(a,b)=>(b.avg??0)-(a.avg??0)||base(a,b),form:(a,b)=>b.fm-a.fm||base(a,b)}[S.so]||base;
  return out.sort(f);
 }
@@ -289,21 +302,24 @@ function draw(){
  $("matches").innerHTML=MATCH.filter(m=>m.id==="all"||S.g==="All"||m.lg===S.g).map(m=>`<button class="mt ${m.a&&started(m)?"live":""}" data-m="${m.id}" aria-pressed="${S.m===m.id}">${m.a&&started(m)?'<span class="lv">STARTED</span>':""}${m.a?`<div class="mtb">${cb(m.a,1)}${cb(m.b,1)}</div>`:""}<b>${esc(m.h)}</b><span>${m.lg?esc(m.lg)+" · ":""}${esc(m.s)}</span>${EX.refs[m.id]?`<span class="rf">Ref ${esc(EX.refs[m.id].n)} · ${EX.refs[m.id].c.toFixed(2)} cards</span>`:""}</button>`).join("");
  $("mk").innerHTML=Object.entries(MK).map(([k,v])=>`<button class="tab" data-k="${k}" aria-pressed="${S.k===k}">${v.n}</button>`).join("");
  if(!MK[S.k].l.includes(S.l))S.l=MK[S.k].l[0];
- if(S.k==="mu"){$("ln").innerHTML="";$("hero").innerHTML="";$("lt").textContent="Matchups · who gets fouled v who fouls";$("list").innerHTML=muHtml();try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){};drawSlip();return}
+ if(S.k==="mu"){$("ln").innerHTML="";$("hero").innerHTML="";$("bpg").innerHTML="";$("lt").textContent="Matchups · who gets fouled v who fouls";$("list").innerHTML=muHtml();try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){};drawSlip();return}
  $("ln").innerHTML=S.k==="card"?"":MK[S.k].l.map(v=>`<button class="ln" data-l="${v}" aria-pressed="${S.l===v}">${v}+</button>`).join("");
  const r=rows();ROWS=r;
  const pool=r.filter(x=>x.n>=6);
  const hp=pool.length?pool:r;
  $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · @${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
  $("lt").textContent=`${r.length} players · ${pill()}`;
+ const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
+ const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
+ $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Best pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`@${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:"no odds"}</span></button>`).join("")}</div></div>`:"";
  $("stb").setAttribute("aria-pressed",S.st);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("so").value=S.so;
  $("list").innerHTML=r.length?r.map((x,i)=>{
   const p=x.p,c=cls(x.hr),on=SLIP.some(s=>s.k===key(p));
   const mini=x.seq?`<div class="mini">${x.seq.map(v=>`<i class="${v>=S.l?"h":""}">${v}</i>`).join("")}</div>`:"";
   const chips=[x.avg!=null?`<span class="chip">${x.avg.toFixed(1)} avg</span>`:"",`<span class="chip">${p.m}' a game</span>`,
-   x.odds?`<span class="chip ${x.edge>=0?"v":""}">@${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}</span>`:"",
-   x.n<6?`<span class="chip s">only ${x.n} games</span>`:"",xiLab(p),oppCtx(p)].join("");
-  return `<div class="p"><div class="pn"><div class="nm">${esc(p.n)}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span></div>${mini}<div class="foot">${chips}</div></div>`;
+
+   x.n<6?`<span class="chip s">only ${x.n} games</span>`:"",p.xi===0?xiLab(p):"",oppCtx(p)].join("");
+  return `<div class="p"><div class="pn"><div class="nm">${esc(p.n)}${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">@${x.odds.toFixed(2)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
  }).join(""):`<p class="empty">${S.up&&MATCH.filter(m=>m.a).every(started)?"All of today's games have kicked off. Turn off \"Upcoming only\" to see everyone.":"No players match. Clear the search or turn off a filter."}</p>`;
  try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){}
  drawSlip();
