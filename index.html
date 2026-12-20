@@ -41,6 +41,11 @@ button{cursor:pointer}
 .pv h3{margin:0 0 8px;font:italic 800 22px/1 "Barlow Condensed",sans-serif;color:var(--neon)}
 .pvg{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 10px;font-size:13px;align-items:center}.pvg .c{color:var(--mut);font-size:11px;text-transform:uppercase;text-align:center}.pvg .rt{text-align:right}
 .pvg b{font-size:16px}.pvn{font-size:12px;color:var(--mut);margin-top:8px}
+.cd{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;padding:1px 7px;border-radius:999px;background:rgba(94,240,140,.12);color:var(--neon);margin:2px 0}
+.cd.soon{background:rgba(245,197,66,.16);color:var(--amb)}.cd.lv2{background:rgba(255,107,91,.18);color:var(--red)}.cd.ft{background:var(--line);color:var(--mut)}
+.mt .cd{display:block;width:max-content}.op .cd{margin-left:4px}
+.nk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:4px 0 8px;font-size:13px}
+.nk span:first-child{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.nk em{margin-left:auto;font-style:normal;color:var(--red);font-weight:700;font-size:12px}
 .bld{background:linear-gradient(160deg,#103222,#0b1f15);border:1px solid var(--neon);border-radius:18px;padding:14px;margin:4px 0 14px}
 .bh2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bh2 b{font-size:24px;color:var(--neon)}.bh2 span{font-size:12px;color:var(--mut);text-align:right}
 .bms{display:flex;gap:6px;margin:10px 0 6px}.bm{flex:1;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:700}
@@ -98,7 +103,7 @@ body.has-slip{padding-bottom:70px}
 </style>
 <div class="wrap">
 <div class="top"><span class="d brand">PROPS FINDER</span><span class="tr"><button class="mb" id="mbb">My bets</button><span class="date">Sun 20 Dec</span></span></div>
-<div id="howto"></div>
+<div id="nko"></div><div id="howto"></div>
 <div class="scroll" id="lg" role="group" aria-label="League" style="margin-bottom:8px"></div>
 <div class="scroll" id="matches" role="group" aria-label="Match"></div>
 </div>
@@ -246,6 +251,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const pct=x=>Math.round(x*100);
 function ko(m){const t=(m.s||"").match(/^(\d\d):(\d\d)/);return t?(+t[1])*60+(+t[2]):null}
 function nowCy(){const d=new Date(Date.now()+2*3600e3);return d.getUTCFullYear()===2026&&d.getUTCMonth()===11&&d.getUTCDate()===20?d.getUTCHours()*60+d.getUTCMinutes():(d<new Date("2026-12-20")?-1:1e9)}
+function koMs(m){const k=ko(m);return k==null?null:Date.UTC(2026,11,20,0,0)+(k-120)*60000}
+function cdTxt(m){const t=koMs(m);if(t==null)return"";const d=t-Date.now();
+ if(d<=0)return -d<115*60000?"LIVE":"FT";const mn=Math.floor(d/60000),h=Math.floor(mn/60);
+ return h>=24?"":h?`in ${h}h ${String(mn%60).padStart(2,"0")}m`:`in ${mn}m`}
+function cdSpan(m){const t=cdTxt(m);return t?`<span class="cd ${t==="LIVE"?"lv2":t==="FT"?"ft":(koMs(m)-Date.now()<3600000?"soon":"")}" data-cd="${m.id}">${t}</span>`:""}
 function started(m){const k=ko(m);return k!=null&&nowCy()>=k}
 function opp(t){const m=MATCH.find(x=>x.a===t||x.b===t);if(!m)return"";return `${m.a===t?"v":"at"} ${TN[m.a===t?m.b:m.a]} · ${(m.s||"").slice(0,5)}${started(m)?" · started":""}`}
 function mOf(t){return MATCH.find(x=>x.a===t||x.b===t)}
@@ -412,7 +422,7 @@ let ROWS=[];
 function draw(){
  $("lg").innerHTML=LG.map(g=>`<button class="tab" data-g="${g}" aria-pressed="${S.g===g}">${g==="All"?"All leagues":g}</button>`).join("");
  if(S.m!=="all"&&S.g!=="All"&&MATCH.find(x=>x.id===S.m).lg!==S.g)S.m="all";
- $("matches").innerHTML=MATCH.filter(m=>m.id==="all"||S.g==="All"||m.lg===S.g).map(m=>`<button class="mt ${m.a&&started(m)?"live":""}" data-m="${m.id}" aria-pressed="${S.m===m.id}">${m.a&&started(m)?'<span class="lv">STARTED</span>':""}${m.a?`<div class="mtb">${cb(m.a,1)}${cb(m.b,1)}</div>`:""}<b>${esc(m.h)}</b><span>${m.lg?esc(m.lg)+" · ":""}${esc(m.s)}</span>${EX.refs[m.id]?`<span class="rf">Ref ${esc(EX.refs[m.id].n)} · ${EX.refs[m.id].c.toFixed(2)} cards</span>`:""}</button>`).join("");
+ $("matches").innerHTML=MATCH.filter(m=>m.id==="all"||S.g==="All"||m.lg===S.g).map(m=>`<button class="mt ${m.a&&started(m)?"live":""}" data-m="${m.id}" aria-pressed="${S.m===m.id}">${m.a?`<div class="mtb">${cb(m.a,1)}${cb(m.b,1)}</div>`:""}<b>${esc(m.h)}</b>${m.a?cdSpan(m):""}<span>${m.lg?esc(m.lg)+" · ":""}${esc(m.s)}</span>${EX.refs[m.id]?`<span class="rf">Ref ${esc(EX.refs[m.id].n)} · ${EX.refs[m.id].c.toFixed(2)} cards</span>`:""}</button>`).join("");
  $("mk").innerHTML=Object.entries(MK).map(([k,v])=>`<button class="tab" data-k="${k}" aria-pressed="${S.k===k}">${v.n}</button>`).join("");
  if(!MK[S.k].l.includes(S.l))S.l=MK[S.k].l[0];
  if(S.k==="mu"){$("ln").innerHTML="";$("hero").innerHTML="";$("bpg").innerHTML="";$("bld").innerHTML="";$("lt").textContent="Matchups · who gets fouled v who fouls";$("list").innerHTML=muHtml();try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){};drawSlip();return}
@@ -422,6 +432,8 @@ function draw(){
  const hp=pool.length?pool:r;
  $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · @${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
  $("lt").textContent=`${r.length} players · ${pill()}`;
+ const nx=MATCH.filter(m=>m.a&&koMs(m)>Date.now()).sort((a,b)=>koMs(a)-koMs(b))[0],lvN=MATCH.filter(m=>m.a&&cdTxt(m)==="LIVE").length;
+ $("nko").innerHTML=nx?`<div class="nk"><span>Next kick-off</span><b>${esc(nx.h)}</b>${cdSpan(nx)}${lvN?`<em>${lvN} live now</em>`:""}</div>`:"";
  let hd=false;try{hd=localStorage.getItem("pfhow")==="1"}catch(e){}
  $("howto").innerHTML=hd?"":`<div class="how"><button class="xx" data-howx="1" aria-label="Hide tips">✕</button><b>How to use it</b><ol><li>Pick a game and a market (Shots, Fouls, Fouled…).</li><li>Green numbers = how often he hit it in his last games. Higher is safer.</li><li>Tap <b>+</b> to add picks, or let <b>Build my bet</b> do it, then copy or share your slip.</li></ol></div>`;
  $("bld").innerHTML=pvHtml()+bldHtml();
@@ -435,7 +447,7 @@ function draw(){
   const chips=[x.avg!=null?`<span class="chip">${x.avg.toFixed(1)} avg</span>`:"",`<span class="chip">${p.m}' a game</span>`,
 
    x.n<6?`<span class="chip s">only ${x.n} games</span>`:"",p.xi===0?xiLab(p):"",oppCtx(p)].join("");
-  return `<div class="p"><div class="pn"><div class="nm"><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">@${x.odds.toFixed(2)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
+  return `<div class="p"><div class="pn"><div class="nm"><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))} ${mOf(p.t)?cdSpan(mOf(p.t)):""}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">@${x.odds.toFixed(2)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
  }).join(""):`<p class="empty">${S.up&&MATCH.filter(m=>m.a).every(started)?"All of today's games have kicked off. Turn off \"Upcoming only\" to see everyone.":"No players match. Clear the search or turn off a filter."}</p>`;
  try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){}
  drawSlip();
@@ -470,6 +482,7 @@ $("q").addEventListener("input",e=>{S.q=e.target.value;draw()});
 document.addEventListener("change",e=>{if(e.target.id==="budi"){BUD=parseFloat(e.target.value)||0;saveBets();drawMB()}});
 addEventListener("claude:export",e=>e.detail.setRows("#list",rows().map(x=>({Player:x.p.n,Team:TN[x.p.t],Market:pill(),Hit:`${x.h}/${x.n}`,Odds:x.odds?x.odds.toFixed(2):"",Value:edgeTxt(x.edge)}))));
 draw();
+setInterval(()=>{let ch=false;document.querySelectorAll("[data-cd]").forEach(e=>{const m=MATCH.find(x=>x.id===e.dataset.cd),t=cdTxt(m);if(e.textContent!==t){if((t==="LIVE")!==(e.textContent==="LIVE")||t==="FT")ch=true;e.textContent=t}});if(ch)draw()},30000);
 }
 </script>
 </body></html>
