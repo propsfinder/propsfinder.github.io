@@ -13,6 +13,15 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
 @media(min-width:1040px){.wrap{max-width:1180px}.main{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;align-items:start}.side-col{position:sticky;top:150px}.hero{margin-top:0}.lh{padding-top:0}.hn{font-size:48px}}
+.bld{background:linear-gradient(160deg,#103222,#0b1f15);border:1px solid var(--neon);border-radius:18px;padding:14px;margin:4px 0 14px}
+.bh2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bh2 b{font-size:24px;color:var(--neon)}.bh2 span{font-size:12px;color:var(--mut);text-align:right}
+.bms{display:flex;gap:6px;margin:10px 0 6px}.bm{flex:1;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:700}
+.bm[aria-pressed=true]{background:var(--neon);color:var(--neonInk);border-color:var(--neon)}
+.lg{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.lg div{flex:1}.lg b{display:block;font-size:14px}.lg small{display:block;font-size:11px;color:var(--mut)}.lg em{font-style:normal;font-weight:800;color:var(--neon)}
+.btot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.btot div{background:var(--bg);border-radius:10px;padding:8px}.btot small{display:block;font-size:10px;color:var(--mut);text-transform:uppercase}.btot b{font-size:18px}
+.badd{width:100%;margin-top:10px;min-height:44px;border-radius:12px;border:0;background:var(--neon);color:var(--neonInk);font-weight:800;font-size:15px}
+.bx{font-size:11px;color:var(--mut);margin:8px 0 0}
+#slip .sa{display:flex;gap:8px}#slip .sa .clr{flex:1;color:var(--ink)}
 .bpg h3{font:600 12px/1 Inter,sans-serif;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:16px 2px 8px}
 .bpg .bl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.bpg .bl::-webkit-scrollbar{display:none}
 @media(min-width:1040px){.bpg .bl{display:grid;grid-template-columns:1fr 1fr;overflow:visible}}
@@ -114,7 +123,7 @@ body.has-slip{padding-bottom:70px}
 .b.x i{background:var(--line)}.b.x em{color:var(--mut)}
 .bf{font-size:10px;color:var(--mut);margin-top:4px;text-align:right}
 </style>
-<div class="wrap main"><aside class="side-col"><div id="hero" aria-live="polite"></div><div id="bpg"></div></aside><section class="list-col">
+<div class="wrap main"><aside class="side-col"><div id="bld"></div><div id="hero" aria-live="polite"></div><div id="bpg"></div></aside><section class="list-col">
 
 <style>
 .lh{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;padding:12px 2px 6px;text-transform:uppercase;letter-spacing:.06em}
@@ -293,8 +302,45 @@ function slipHtml(){
  return head+`<div class="sl">${SLIP.map((x,i)=>`<div class="si">${cb(x.t,1)}<div>${esc(x.n)}<small>${esc(x.lab)} · ${x.h}/${x.c} games${x.o?` · @${x.o.toFixed(2)}`:""}</small></div><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join("")}
  <div class="tot"><div><small>Odds</small><b>${allOdds?odds.toFixed(2):"—"}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div><div><small>Value</small><b class="${val==null?"":val>=0?"g":"r"}">${val==null?"—":edgeTxt(val)}</b></div></div>
  <small style="display:block;color:var(--mut);font-size:11px;margin-top:6px">*Each hit rate is eased toward 50% for small samples (10/10 counts as 92%), then multiplied, as if the picks don't affect each other.</small>
+ ${new Set(SLIP.map(x=>(mOf(x.t)||{}).id)).size<SLIP.length?`<small style="display:block;color:var(--amb);font-size:11px;margin-top:6px">Some picks are in the same game, so they're linked: the real chance can differ.</small>`:""}
+ <div class="sa"><button class="clr" data-copy="1">Copy picks</button><button class="clr" data-share="1">Share slip link</button></div>
  <button class="clr" data-clr="1">Clear slip</button></div>`}
 function drawSlip(){const el=$("slip");const h=slipHtml();el.hidden=!h;el.innerHTML=h;try{localStorage.setItem("pfslip",JSON.stringify(SLIP))}catch(e){}}
+const BMK=[["shots","Shots 1+"],["fouls","Fouls 1+"],["fw","Fouled 1+"]];
+let BM="safe";
+function legPool(){
+ const mt=MATCH.find(x=>x.id===S.m);
+ const ms=mt.id!=="all"?[mt]:MATCH.filter(x=>x.a&&(S.g==="All"||x.lg===S.g)&&!(S.up&&started(x)));
+ const out=[];
+ for(const p of P){const m=ms.find(x=>x.a===p.t||x.b===p.t);if(!m||p.xi===0||p.m<55)continue;
+  for(const[k,lab] of BMK){const seq=p[k],o=p.o[MK[k].o];if(!seq||seq.length<6||!o)continue;
+   const h=seq.filter(v=>v>=1).length,n=seq.length,sh=(h+1)/(n+2);
+   out.push({p,k,lab,h,n,sh,o,edge:h/n-1/o,m,avg:seq.reduce((a,b)=>a+b,0)/n})}}
+ return out}
+function build(mode){
+ const pool=legPool(),cfg={safe:{n:3,min:.8,s:(a,b)=>b.sh-a.sh||b.edge-a.edge},bal:{n:4,min:.72,s:(a,b)=>b.edge-a.edge||b.sh-a.sh},big:{n:5,min:.64,t:3,s:(a,b)=>b.o-a.o||b.sh-a.sh}}[mode];
+ const c=pool.filter(x=>x.sh>=cfg.min&&x.o>=1.08).sort(cfg.s),legs=[],used=new Set(),perTeam={};
+ for(const x of c){if(legs.length>=cfg.n)break;if(used.has(x.p.t+x.p.n))continue;if((perTeam[x.p.t]||0)>=(cfg.t||2))continue;
+  if(legs.filter(l=>l.k===x.k).length>=2&&cfg.n<=4)continue;
+  legs.push(x);used.add(x.p.t+x.p.n);perTeam[x.p.t]=(perTeam[x.p.t]||0)+1}
+ return legs}
+function why(x){const o=EX.tm[oppT(x.p.t)];let t=`${x.h} of last ${x.n} games · ${x.avg.toFixed(1)} avg`;
+ if(o&&x.k==="fw"&&o.rc>=1.1)t+=` · ${TN[oppT(x.p.t)]} foul a lot`;if(o&&x.k==="fouls"&&o.rd>=1.1)t+=` · ${TN[oppT(x.p.t)]} get fouled a lot`;return t}
+let BLEGS=[];
+function bldHtml(){
+ if(S.k==="mu")return"";
+ const mt=MATCH.find(x=>x.id===S.m);BLEGS=build(BM);
+ const tabs=[["safe","Safe"],["bal","Balanced"],["big","Bigger price"]].map(([k,l])=>`<button class="bm" data-bm="${k}" aria-pressed="${BM===k}">${l}</button>`).join("");
+ if(!BLEGS.length)return `<div class="bld"><div class="bh2"><b class="d">BUILD MY BET</b></div><div class="bms">${tabs}</div><p class="bx">Not enough priced picks for this one. Try another mode or game.</p></div>`;
+ const odds=BLEGS.reduce((a,x)=>a*x.o,1),ch=BLEGS.reduce((a,x)=>a*x.sh,1);
+ return `<div class="bld"><div class="bh2"><b class="d">BUILD MY BET</b><span>${mt.id==="all"?"Across today's games":esc(mt.h)}</span></div><div class="bms">${tabs}</div>
+ ${BLEGS.map(x=>`<div class="lg">${cb(x.p.t,1)}<div><b>${esc(x.p.n)} · ${esc(x.lab)}</b><small>${esc(why(x))}${mt.id==="all"?` · ${esc(x.m.h)}`:""}</small></div><em>@${x.o.toFixed(2)}</em></div>`).join("")}
+ <div class="btot"><div><small>Odds</small><b>@${odds.toFixed(2)}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div><div><small>Value</small><b class="${ch-1/odds>=0?"g":"r"}">${edgeTxt(ch-1/odds)}</b></div></div>
+ <button class="badd" data-bad="1">Add all ${BLEGS.length} to slip</button>
+ <p class="bx">Bookmakers price same-game picks together, so your bet builder price may differ. *Rough chance, picks treated as independent.</p></div>`}
+function slipText(){const odds=SLIP.reduce((a,x)=>a*(x.o||1),1);return SLIP.map(x=>`• ${x.n} (${TN[x.t]}) – ${x.lab}${x.o?` @${x.o.toFixed(2)}`:""}`).join("\n")+(SLIP.every(x=>x.o)?`\nCombined @${odds.toFixed(2)}`:"")+"\nvia Props Finder"}
+function shareURL(){return location.origin+location.pathname+"#s="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(SLIP.map(x=>[x.k,x.t,x.n,x.lab,x.h,x.c,x.o]))))))}
+try{const hm=location.hash.match(/#s=(.+)/);if(hm){SLIP=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1]))))).map(a=>({k:a[0],t:a[1],n:a[2],lab:a[3],h:a[4],c:a[5],hr:a[4]/a[5],o:a[6]}));OPEN=true}}catch(e){}
 let ROWS=[];
 function draw(){
  $("lg").innerHTML=LG.map(g=>`<button class="tab" data-g="${g}" aria-pressed="${S.g===g}">${g==="All"?"All leagues":g}</button>`).join("");
@@ -302,13 +348,14 @@ function draw(){
  $("matches").innerHTML=MATCH.filter(m=>m.id==="all"||S.g==="All"||m.lg===S.g).map(m=>`<button class="mt ${m.a&&started(m)?"live":""}" data-m="${m.id}" aria-pressed="${S.m===m.id}">${m.a&&started(m)?'<span class="lv">STARTED</span>':""}${m.a?`<div class="mtb">${cb(m.a,1)}${cb(m.b,1)}</div>`:""}<b>${esc(m.h)}</b><span>${m.lg?esc(m.lg)+" · ":""}${esc(m.s)}</span>${EX.refs[m.id]?`<span class="rf">Ref ${esc(EX.refs[m.id].n)} · ${EX.refs[m.id].c.toFixed(2)} cards</span>`:""}</button>`).join("");
  $("mk").innerHTML=Object.entries(MK).map(([k,v])=>`<button class="tab" data-k="${k}" aria-pressed="${S.k===k}">${v.n}</button>`).join("");
  if(!MK[S.k].l.includes(S.l))S.l=MK[S.k].l[0];
- if(S.k==="mu"){$("ln").innerHTML="";$("hero").innerHTML="";$("bpg").innerHTML="";$("lt").textContent="Matchups · who gets fouled v who fouls";$("list").innerHTML=muHtml();try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){};drawSlip();return}
+ if(S.k==="mu"){$("ln").innerHTML="";$("hero").innerHTML="";$("bpg").innerHTML="";$("bld").innerHTML="";$("lt").textContent="Matchups · who gets fouled v who fouls";$("list").innerHTML=muHtml();try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){};drawSlip();return}
  $("ln").innerHTML=S.k==="card"?"":MK[S.k].l.map(v=>`<button class="ln" data-l="${v}" aria-pressed="${S.l===v}">${v}+</button>`).join("");
  const r=rows();ROWS=r;
  const pool=r.filter(x=>x.n>=6);
  const hp=pool.length?pool:r;
  $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · @${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
  $("lt").textContent=`${r.length} players · ${pill()}`;
+ $("bld").innerHTML=bldHtml();
  const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
  const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
  $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Best pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`@${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:"no odds"}</span></button>`).join("")}</div></div>`:"";
@@ -330,7 +377,11 @@ document.addEventListener("click",e=>{
   if(j>=0)SLIP.splice(j,1);else SLIP.push({k,t:x.p.t,n:x.p.n,lab:pill(),h:x.h,c:x.n,hr:x.hr,o:x.odds||null});draw();return}
  if(b.dataset.rm!=null){SLIP.splice(+b.dataset.rm,1);draw();return}
  if(b.dataset.slip){OPEN=!OPEN;drawSlip();return}
- if(b.dataset.clr){SLIP=[];OPEN=false;draw();return}
+ if(b.dataset.clr){SLIP=[];OPEN=false;try{history.replaceState(null,"",location.pathname)}catch(e){}draw();return}
+ if(b.dataset.bm){BM=b.dataset.bm;draw();return}
+ if(b.dataset.bad){for(const x of BLEGS){const k=`${x.p.t}|${x.p.n}|${x.k}|1`;if(!SLIP.some(s=>s.k===k))SLIP.push({k,t:x.p.t,n:x.p.n,lab:x.lab,h:x.h,c:x.n,hr:x.h/x.n,o:x.o})}OPEN=true;draw();return}
+ if(b.dataset.copy){const t=slipText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied ✓"},()=>{prompt("Copy your picks:",t)});return}
+ if(b.dataset.share){const u=shareURL();const done=()=>{b.textContent="Link copied ✓"};if(navigator.share){navigator.share({title:"My bet builder",text:slipText(),url:u}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,()=>prompt("Share this link:",u))}else prompt("Share this link:",u);return}
  if(b.dataset.g){S.g=b.dataset.g;S.m="all"}else if(b.dataset.m)S.m=b.dataset.m;else if(b.dataset.k)S.k=b.dataset.k;else if(b.dataset.l)S.l=+b.dataset.l;else return;
  draw();
 });
