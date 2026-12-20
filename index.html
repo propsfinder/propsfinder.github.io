@@ -14,6 +14,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
 @media(min-width:1040px){.wrap{max-width:1180px}.main{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;align-items:start}.side-col{position:sticky;top:150px}.hero{margin-top:0}.lh{padding-top:0}.hn{font-size:48px}}
+.ofb{min-width:52px}
 .tr{display:flex;align-items:center;gap:10px;flex:none}
 @media(max-width:430px){.brand{font-size:30px!important}.date{display:none}}.mb{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--neon);background:transparent;color:var(--neon);font-weight:700;font-size:13px}
 .how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 10px;font-size:13px;color:var(--mut);position:relative}
@@ -110,7 +111,7 @@ body.has-slip{padding-bottom:70px}
 .mt span{font-size:12px;color:var(--mut)}
 </style>
 <div class="wrap">
-<div class="top"><span class="d brand">PROPS FINDER</span><span class="tr"><button class="mb" id="mbb">My bets</button><span class="date">Sun 20 Dec</span></span></div>
+<div class="top"><span class="d brand">PROPS FINDER</span><span class="tr"><button class="mb ofb" id="ofb" aria-label="Switch odds format">1.50</button><button class="mb" id="mbb">My bets</button><span class="date">Sun 20 Dec</span></span></div>
 <div id="nko"></div><div id="howto"></div>
 <div class="scroll" id="lg" role="group" aria-label="League" style="margin-bottom:8px"></div>
 <div class="scroll" id="matches" role="group" aria-label="Match"></div>
@@ -339,7 +340,7 @@ function pairs(){
  return out.sort((a,b)=>b.sc-a.sc||b.pa+b.da-a.pa-a.da).slice(0,40);
 }
 function side(p,seq,lab,o,r){const h=seq.filter(v=>v>=1).length,avg=seq.reduce((a,b)=>a+b,0)/seq.length;
- return `<div class="side ${r?"r":""}"><b>${esc(p.n)}</b><small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><div class="k ${cls(h/seq.length)}">${h}/${seq.length}</div><small>${lab} · ${avg.toFixed(1)} avg${o?` · @${o.toFixed(2)}`:""}</small><div class="mini">${seq.map(v=>`<i class="${v>=1?"h":""}">${v}</i>`).join("")}</div></div>`}
+ return `<div class="side ${r?"r":""}"><b>${esc(p.n)}</b><small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><div class="k ${cls(h/seq.length)}">${h}/${seq.length}</div><small>${lab} · ${avg.toFixed(1)} avg${o?` · ${fmtO(o)}`:""}</small><div class="mini">${seq.map(v=>`<i class="${v>=1?"h":""}">${v}</i>`).join("")}</div></div>`}
 function muHtml(){const r=pairs();
  return r.length?r.map((x,i)=>`<div class="mu ${i===0?"top":""}"><div class="mh"><span>${esc(x.m.h)}</span><span>${i===0?"Best matchup · ":""}${pct(x.sc)}% if independent</span></div><div class="mg">${side(x.p,x.p.fw,"fouled",x.p.o.fw)}<div class="vs">VS</div>${side(x.d,x.d.fouls,"fouls",x.d.o.fouls,1)}</div></div>`).join(""):`<p class="empty">No matchups found for this filter.</p>`}
 let SLIP=[],OPEN=false;
@@ -354,11 +355,11 @@ function slipHtml(){
  const odds=SLIP.reduce((a,x)=>a*(x.o||1),1),allOdds=SLIP.every(x=>x.o),ch=SLIP.reduce((a,x)=>a*(x.h+1)/(x.c+2),1),val=allOdds?ch-1/odds:null;
  const head=`<button class="sb" data-slip="1" aria-expanded="${OPEN}"><b>SLIP ${SLIP.length}</b>${SLIP.some(x=>{const p=P.find(q=>q.t===x.t&&q.n===x.n);return p&&p.xi===0})?`<span class="lst bad">⚠ benched pick</span>`:""}<span>${allOdds?"@"+odds.toFixed(2):"some picks have no odds"}</span><em>${OPEN?"Hide ▾":"Show ▴"}</em></button>`;
  if(!OPEN)return head;
- return head+`<div class="sl">${SLIP.map((x,i)=>`<div class="si">${cb(x.t,1)}<div>${esc(x.n)}${legStatus(x)}<small>${esc(x.lab)} · ${x.h}/${x.c} games${x.o?` · @${x.o.toFixed(2)}`:""}</small></div><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join("")}
+ return head+`<div class="sl">${SLIP.map((x,i)=>`<div class="si">${cb(x.t,1)}<div>${esc(x.n)}${legStatus(x)}<small>${esc(x.lab)} · ${x.h}/${x.c} games${x.o?` · ${fmtO(x.o)}`:""}</small></div><button class="x" data-rm="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join("")}
  <div class="tot"><div><small>Odds</small><b>${allOdds?odds.toFixed(2):"—"}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div><div><small>Value</small><b class="${val==null?"":val>=0?"g":"r"}">${val==null?"—":edgeTxt(val)}</b></div></div>
  <small style="display:block;color:var(--mut);font-size:11px;margin-top:6px">*Each hit rate is eased toward 50% for small samples (10/10 counts as 92%), then multiplied, as if the picks don't affect each other.</small>
  ${new Set(SLIP.map(x=>(mOf(x.t)||{}).id)).size<SLIP.length?`<small style="display:block;color:var(--amb);font-size:11px;margin-top:6px">Some picks are in the same game, so they're linked: the real chance can differ.</small>`:""}
- ${SLIP.every(x=>x.o)?`<div class="stk"><input id="stki" type="number" inputmode="decimal" min="0" placeholder="Stake €" aria-label="Stake in euros"><button data-save="1">Save bet</button></div>`:""}
+ ${SLIP.every(x=>x.o)?`<div class="stk"><input id="stki" type="number" inputmode="decimal" min="0" placeholder="Stake €" aria-label="Stake in euros"><button data-save="1">Save bet</button></div><small id="retn" style="display:block;color:var(--mut);font-size:12px;margin-top:6px">Enter a stake to see your returns.</small>`:""}
  <div class="sa"><button class="clr" data-copy="1">Copy picks</button><button class="clr" data-share="1">Share slip link</button></div>
  <button class="clr" data-clr="1">Clear slip</button></div>`}
 function drawSlip(){const el=$("slip");const h=slipHtml();el.hidden=!h;el.innerHTML=h;try{localStorage.setItem("pfslip",JSON.stringify(SLIP))}catch(e){}}
@@ -390,11 +391,11 @@ function bldHtml(){
  if(!BLEGS.length)return `<div class="bld"><div class="bh2"><b class="d">BUILD MY BET</b></div><div class="bms">${tabs}</div><p class="bx">Not enough priced picks for this one. Try another mode or game.</p></div>`;
  const odds=BLEGS.reduce((a,x)=>a*x.o,1),ch=BLEGS.reduce((a,x)=>a*x.sh,1);
  return `<div class="bld"><div class="bh2"><b class="d">BUILD MY BET</b><span>${mt.id==="all"?"Across today's games":esc(mt.h)}</span></div><div class="bms">${tabs}</div>
- ${BLEGS.map(x=>`<div class="lg">${cb(x.p.t,1)}<div><b>${esc(x.p.n)} · ${esc(x.lab)}</b><small>${esc(why(x))}${mt.id==="all"?` · ${esc(x.m.h)}`:""}</small></div><em>@${x.o.toFixed(2)}</em></div>`).join("")}
- <div class="btot"><div><small>Odds</small><b>@${odds.toFixed(2)}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div><div><small>Value</small><b class="${ch-1/odds>=0?"g":"r"}">${edgeTxt(ch-1/odds)}</b></div></div>
+ ${BLEGS.map(x=>`<div class="lg">${cb(x.p.t,1)}<div><b>${esc(x.p.n)} · ${esc(x.lab)}</b><small>${esc(why(x))}${mt.id==="all"?` · ${esc(x.m.h)}`:""}</small></div><em>${fmtO(x.o)}</em></div>`).join("")}
+ <div class="btot"><div><small>Odds</small><b>${fmtO(odds)}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div><div><small>Value</small><b class="${ch-1/odds>=0?"g":"r"}">${edgeTxt(ch-1/odds)}</b></div></div>
  <button class="badd" data-bad="1">Add all ${BLEGS.length} to slip</button>
  <p class="bx">Bookmakers price same-game picks together, so your bet builder price may differ. *Rough chance, picks treated as independent.</p></div>`}
-function slipText(){const odds=SLIP.reduce((a,x)=>a*(x.o||1),1);return SLIP.map(x=>`• ${x.n} (${TN[x.t]}) – ${x.lab}${x.o?` @${x.o.toFixed(2)}`:""}`).join("\n")+(SLIP.every(x=>x.o)?`\nCombined @${odds.toFixed(2)}`:"")+"\nvia Props Finder"}
+function slipText(){const odds=SLIP.reduce((a,x)=>a*(x.o||1),1);return SLIP.map(x=>`• ${x.n} (${TN[x.t]}) – ${x.lab}${x.o?` ${fmtO(x.o)}`:""}`).join("\n")+(SLIP.every(x=>x.o)?`\nCombined ${fmtO(odds)}`:"")+"\nvia Props Finder"}
 function shareURL(){return location.origin+location.pathname+"#s="+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(SLIP.map(x=>[x.k,x.t,x.n,x.lab,x.h,x.c,x.o]))))))}
 try{const hm=location.hash.match(/#s=(.+)/);if(hm){SLIP=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1]))))).map(a=>({k:a[0],t:a[1],n:a[2],lab:a[3],h:a[4],c:a[5],hr:a[4]/a[5],o:a[6]}));OPEN=true}}catch(e){}
 let BETS=[],BUD=0,MBO=false;try{BETS=JSON.parse(localStorage.getItem("pfbets")||"[]");BUD=+localStorage.getItem("pfbud")||0}catch(e){}
@@ -409,7 +410,7 @@ function mbHtml(){const mk=new Date().toISOString().slice(0,7),mine=BETS.filter(
  <div class="pl"><div><small>Staked this month</small><b>€${staked.toFixed(2)}</b></div><div><small>Profit / loss</small><b class="${pl>=0?"g":"r"}">${pl>=0?"+":"−"}€${Math.abs(pl).toFixed(2)}</b></div><div><small>Won</small><b>${mine.filter(b=>b.r==="w").length}/${mine.filter(b=>b.r&&b.r!=="v").length}</b></div></div>
  <div class="bud">Monthly budget € <input id="budi" type="number" inputmode="decimal" min="0" value="${BUD||""}" placeholder="e.g. 50" aria-label="Monthly budget in euros"></div>
  ${BUD?`<div class="bar"><i class="${pctB>=100?"o":pctB>=80?"w":""}" style="width:${pctB}%"></i></div>${pctB>=100?`<p class="rg" style="color:var(--red)">You've reached your budget for this month. Time for a break.</p>`:pctB>=80?`<p class="rg" style="color:var(--amb)">You've used ${Math.round(pctB)}% of this month's budget.</p>`:""}`:""}
- ${BETS.length?BETS.slice().reverse().map((b,ri)=>{const i=BETS.length-1-ri;return `<div class="bt"><div class="bth"><b>${esc(b.d.slice(0,10))} · €${b.st.toFixed(2)} @${b.o.toFixed(2)}</b><span class="${b.r==="w"?"g":b.r==="l"?"r":"m"}">${b.r==="w"?"+€"+(b.st*b.o-b.st).toFixed(2):b.r==="l"?"−€"+b.st.toFixed(2):b.r==="v"?"void":"open"}</span></div><small>${b.legs.map(esc).join(" · ")}</small>
+ ${BETS.length?BETS.slice().reverse().map((b,ri)=>{const i=BETS.length-1-ri;return `<div class="bt"><div class="bth"><b>${esc(b.d.slice(0,10))} · €${b.st.toFixed(2)} ${fmtO(b.o)}</b><span class="${b.r==="w"?"g":b.r==="l"?"r":"m"}">${b.r==="w"?"+€"+(b.st*b.o-b.st).toFixed(2):b.r==="l"?"−€"+b.st.toFixed(2):b.r==="v"?"void":"open"}</span></div><small>${b.legs.map(esc).join(" · ")}</small>
  <div class="bb"><button data-res="${i}|w" aria-pressed="${b.r==="w"}">Won</button><button data-res="${i}|l" aria-pressed="${b.r==="l"}">Lost</button><button data-res="${i}|v" aria-pressed="${b.r==="v"}">Void</button><button data-res="${i}|x">Delete</button></div></div>`}).join(""):`<p class="rg">No bets saved yet. Add picks to your slip, then tap "Save bet".</p>`}
  <p class="rg">Saved on this phone only. Bet what you can afford to lose. 18+ · BeGambleAware.org</p></div>`}
 function drawMB(){const el=$("mybets");el.hidden=!MBO;if(MBO)el.innerHTML=mbHtml()}
@@ -419,9 +420,9 @@ function psHtml(p){const m=mOf(p.t);
  const rowsH=SMK.map(([k,lab,l])=>{const seq=p[k];if(!seq||!seq.length)return"";const h=seq.filter(v=>v>=l).length,n=seq.length,sh=(h+1)/(n+2),o=l===1&&MK[k].o?p.o[MK[k].o]:null;
   const kk=`${p.t}|${p.n}|${k}|${l}`,on=SLIP.some(s=>s.k===kk);
   return `<div class="mkr"><div class="t"><b>${lab} ${l}+</b><span class="k ${h/n>=.8?"g":h/n>=.6?"a":"m"}">${h}/${n}</span></div>
-  <small>${(seq.reduce((a,b)=>a+b,0)/n).toFixed(1)} avg · fair price @${(1/sh).toFixed(2)}${o?` · bookie @${o.toFixed(2)} <b class="${h/n-1/o>=0?"g":"r"}">${edgeTxt(h/n-1/o)}</b>`:""}</small>
+  <small>${(seq.reduce((a,b)=>a+b,0)/n).toFixed(1)} avg · fair price ${fmtO((1/sh))}${o?` · bookie ${fmtO(o)} <b class="${h/n-1/o>=0?"g":"r"}">${edgeTxt(h/n-1/o)}</b>`:""}</small>
   <div class="t"><div class="mini" style="flex:1">${seq.map(v=>`<i class="${v>=l?"h":""}">${v}</i>`).join("")}</div><button class="add" data-padd="${k}|${l}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div></div>`}).join("");
- const card=p.ck!=null&&p.cn?`<div class="mkr"><div class="t"><b>Booked</b><span class="k ${p.ck/p.cn>=.4?"g":"m"}">${p.ck}/${p.cn}</span></div><small>${p.o.card?`bookie @${p.o.card.toFixed(2)}`:"no odds"}${ref(p.t)?` · ref ${esc(ref(p.t).n)} ${ref(p.t).c.toFixed(2)} cards/g`:""}</small></div>`:"";
+ const card=p.ck!=null&&p.cn?`<div class="mkr"><div class="t"><b>Booked</b><span class="k ${p.ck/p.cn>=.4?"g":"m"}">${p.ck}/${p.cn}</span></div><small>${p.o.card?`bookie ${fmtO(p.o.card)}`:"no odds"}${ref(p.t)?` · ref ${esc(ref(p.t).n)} ${ref(p.t).c.toFixed(2)} cards/g`:""}</small></div>`:"";
  return `<div class="ps2"><div class="hd"><div><b class="d">${esc(p.n)}</b><small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)} · ${p.m}' a game${m?` · ${esc(opp(p.t))}`:""}</small><div class="foot" style="margin-top:6px">${xiLab(p)}</div></div><button data-psx="1">Close</button></div>${rowsH}${card}
  <p class="rg">Fair price = what the odds would be if his hit rate held (small samples eased toward 50%). Bookie price above fair = value.</p></div>`}
 function drawPS(){const el=$("psheet");el.hidden=!PS;if(PS)el.innerHTML=psHtml(PS)}
@@ -449,6 +450,9 @@ function pickImage(r){const c=document.createElement("canvas"),W=1080,H=1350;c.w
 function sharePick(){if(!HERO)return;const c=pickImage(HERO);c.toBlob(b=>{const f=new File([b],"pick.png",{type:"image/png"});
  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Best pick"}).catch(()=>{});
  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="props-finder-pick.png";a.click()}},"image/png")}
+let OF="d";try{OF=localStorage.getItem("pfof")||"d"}catch(e){}
+const FR=[[1,10],[1,8],[1,7],[1,6],[1,5],[2,9],[1,4],[2,7],[3,10],[1,3],[4,11],[2,5],[4,9],[1,2],[8,15],[4,7],[8,13],[4,6],[8,11],[4,5],[5,6],[10,11],[1,1],[11,10],[6,5],[5,4],[11,8],[6,4],[13,8],[7,4],[15,8],[2,1],[9,4],[5,2],[11,4],[3,1],[10,3],[7,2],[4,1],[9,2],[5,1],[11,2],[6,1],[7,1],[8,1],[10,1],[12,1],[14,1],[16,1],[20,1]];
+function fmtO(o){if(OF==="d")return "@"+o.toFixed(2);const v=o-1;let b=FR[0];for(const f of FR)if(Math.abs(f[0]/f[1]-v)<Math.abs(b[0]/b[1]-v))b=f;return b[0]===b[1]?"evs":b[0]+"/"+b[1]}
 let TT;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(TT);TT=setTimeout(()=>e.classList.remove("on"),1400)}
 let ROWS=[];
 function draw(){
@@ -462,8 +466,9 @@ function draw(){
  const r=rows();ROWS=r;
  const pool=r.filter(x=>x.n>=6);
  const hp=pool.length?pool:r;
- $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · @${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
+ $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · ${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
  $("lt").textContent=`${r.length} players · ${pill()}`;
+ $("ofb").textContent=OF==="d"?"1.50":"1/2";
  const nx=MATCH.filter(m=>m.a&&koMs(m)>Date.now()).sort((a,b)=>koMs(a)-koMs(b))[0],lvN=MATCH.filter(m=>m.a&&cdTxt(m)==="LIVE").length;
  $("nko").innerHTML=nx?`<div class="nk"><span>Next kick-off</span><b>${esc(nx.h)}</b>${cdSpan(nx)}${lvN?`<em>${lvN} live now</em>`:""}</div>`:"";
  let hd=false;try{hd=localStorage.getItem("pfhow")==="1"}catch(e){}
@@ -471,7 +476,7 @@ function draw(){
  $("bld").innerHTML=pvHtml()+bldHtml();
  const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
  const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
- $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Best pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`@${x.odds.toFixed(2)} · ${edgeTxt(x.edge)}`:"no odds"}</span></button>`).join("")}</div></div>`:"";
+ $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Best pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:"no odds"}</span></button>`).join("")}</div></div>`:"";
  $("stb").setAttribute("aria-pressed",S.st);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
  $("list").innerHTML=r.length?r.map((x,i)=>{
   const p=x.p,c=cls(x.hr),on=SLIP.some(s=>s.k===key(p));
@@ -479,7 +484,7 @@ function draw(){
   const chips=[x.avg!=null?`<span class="chip">${x.avg.toFixed(1)} avg</span>`:"",`<span class="chip">${p.m}' a game</span>`,
 
    x.n<6?`<span class="chip s">only ${x.n} games</span>`:"",p.xi===0?xiLab(p):"",oppCtx(p)].join("");
-  return `<div class="p"><div class="pn"><div class="nm"><button class="star ${isFav(p)?"on":""}" data-fav="${i}" aria-label="${isFav(p)?"Unfollow":"Follow"} ${esc(p.n)}" aria-pressed="${isFav(p)}">${isFav(p)?"★":"☆"}</button><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${x.sk>=5?`<span class="sk" title="Hit in his last ${x.sk} games in a row">🔥${x.sk}</span>`:""}${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))} ${mOf(p.t)?cdSpan(mOf(p.t)):""}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">@${x.odds.toFixed(2)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
+  return `<div class="p"><div class="pn"><div class="nm"><button class="star ${isFav(p)?"on":""}" data-fav="${i}" aria-label="${isFav(p)?"Unfollow":"Follow"} ${esc(p.n)}" aria-pressed="${isFav(p)}">${isFav(p)?"★":"☆"}</button><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${x.sk>=5?`<span class="sk" title="Hit in his last ${x.sk} games in a row">🔥${x.sk}</span>`:""}${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))} ${mOf(p.t)?cdSpan(mOf(p.t)):""}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">${fmtO(x.odds)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
  }).join(""):`<p class="empty">${S.up&&MATCH.filter(m=>m.a).every(started)?"All of today's games have kicked off. Turn off \"Upcoming only\" to see everyone.":"No players match. Clear the search or turn off a filter."}</p>`;
  try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){}
  drawSlip();
@@ -498,6 +503,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.padd){const[k,l]=b.dataset.padd.split("|"),p=PS,kk=`${p.t}|${p.n}|${k}|${l}`,j=SLIP.findIndex(s=>s.k===kk);
   if(j>=0)SLIP.splice(j,1);else{const seq=p[k],h=seq.filter(v=>v>=+l).length;SLIP.push({k:kk,t:p.t,n:p.n,lab:`${MK[k].lab} ${l}+`,h,c:seq.length,hr:h/seq.length,o:+l===1&&MK[k].o?p.o[MK[k].o]||null:null})}
   draw();drawPS();return}
+ if(b.id==="ofb"){OF=OF==="d"?"f":"d";try{localStorage.setItem("pfof",OF)}catch(e){}toast(OF==="d"?"Decimal odds":"Fractional odds");draw();drawSlip();if(PS)drawPS();return}
  if(b.dataset.howx){try{localStorage.setItem("pfhow","1")}catch(e){}draw();return}
  if(b.id==="mbb"){MBO=true;drawMB();return}
  if(b.dataset.mbx){MBO=false;drawMB();return}
@@ -513,6 +519,7 @@ document.addEventListener("click",e=>{
 });
 $("stb").addEventListener("click",()=>{S.st=!S.st;draw()});$("xib").addEventListener("click",()=>{S.xi=!S.xi;draw()});$("upb").addEventListener("click",()=>{S.up=!S.up;draw()});$("odb").addEventListener("click",()=>{S.od=!S.od;draw()});$("fvb").addEventListener("click",()=>{S.fav=!S.fav;draw()});$("so").addEventListener("change",e=>{S.so=e.target.value;draw()});
 $("q").addEventListener("input",e=>{S.q=e.target.value;draw()});
+document.addEventListener("input",e=>{if(e.target.id==="stki"){const st=parseFloat(e.target.value),o=SLIP.reduce((a,x)=>a*(x.o||1),1);$("retn").innerHTML=st>0?`€${st.toFixed(2)} returns <b class="g">€${(st*o).toFixed(2)}</b> (profit €${(st*o-st).toFixed(2)})`:"Enter a stake to see your returns."}});
 document.addEventListener("change",e=>{if(e.target.id==="budi"){BUD=parseFloat(e.target.value)||0;saveBets();drawMB()}});
 addEventListener("claude:export",e=>e.detail.setRows("#list",rows().map(x=>({Player:x.p.n,Team:TN[x.p.t],Market:pill(),Hit:`${x.h}/${x.n}`,Odds:x.odds?x.odds.toFixed(2):"",Value:edgeTxt(x.edge)}))));
 draw();
