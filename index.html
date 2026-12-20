@@ -81,7 +81,7 @@ button{cursor:pointer}
 
 .scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.scroll::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.src{font-size:10px;opacity:.5;margin-top:6px}</style></head><body>
 
 <style>
 .top{padding:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
@@ -219,7 +219,7 @@ footer p{margin:0 0 8px}
 </style>
 <footer><div class="wrap">
 <p><b>How to read it.</b> Bars are the player's last games, newest on the left. Only games they actually played count. "Value" compares the hit rate with the chance the odds imply (1 ÷ odds). It's a rough guide, not a model. A 10-game sample is small, so treat it as a filter, not a guarantee.</p>
-<p><b>Matchups</b> pair a player who gets fouled with the opponent likely to be marking him, going by usual positions: a left winger against the right back or right midfielder, a striker against the centre backs, a No. 10 against the holding midfielders. "% if independent" multiplies the two hit rates. Positions change, so check the line-ups.</p><p><b>Data.</b> Player stats from PlayerStats and StatsHub (Arsenal and Man Utd shots and fouls from StatsHub, everything else from PlayerStats). Includes cup and European games. Odds are the 1+ prices PlayerStats showed on the morning of 20 Dec. They move, so check your bookie. Bookings only for the Premier League games, count only. Line-ups aren't confirmed yet.</p>
+<p><b>Matchups</b> pair a player who gets fouled with the opponent likely to be marking him, going by usual positions: a left winger against the right back or right midfielder, a striker against the centre backs, a No. 10 against the holding midfielders. "% if independent" multiplies the two hit rates. Positions change, so check the line-ups.</p><p><b>Picks.</b> Propsfinder picks are ranked by our own hit-rate, form, streak and value model. Odds move, so check your bookie. Stats include cup and European games.</p><p class="src">Data sources: PlayerStats, StatsHub. Second opinion: DataPitch.</p>
 <p>Gamble responsibly. 18+. BeGambleAware.org</p>
 </div></footer>
 
@@ -319,7 +319,7 @@ function hero(r){HERO=r;
   `<div class="tile"><small>Hit rate</small><b class="d ${cls(r.hr)}">${r.h}/${r.n}</b><span>${pct(r.hr)}% of games played</span></div>`,
   r.avg!=null?`<div class="tile"><small>Average</small><b class="d">${r.avg.toFixed(1)}</b><span>a game · ${p.m} mins avg</span></div>`:`<div class="tile"><small>Minutes</small><b class="d">${p.m}'</b><span>avg a game</span></div>`,
   r.odds?`<div class="tile"><small>Value</small><b class="d ${r.edge>=0?"g":"r"}">${edgeTxt(r.edge)}</b><span>hit ${pct(r.hr)}% · odds imply ${pct(1/r.odds)}%</span></div>`:`<div class="tile"><small>Value</small><b class="d m">—</b><span>no odds for this line</span></div>`].join("");
- return `<div class="hero"><div class="hh"><span class="badge d">BEST PICK</span><button class="shr" data-shp="1" aria-label="Share this pick as an image">Share pick ↗</button><span class="meta">${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</span></div>
+ return `<div class="hero"><div class="hh"><span class="badge d">PROPSFINDER PICK</span><button class="shr" data-shp="1" aria-label="Share this pick as an image">Share pick ↗</button><span class="meta">${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</span></div>
  <div class="hh"><div><div class="hn d"><small>${esc(rest.length?first:"")}</small>${esc(last)}</div><span class="pill d">${esc(pill())}</span>${form(r.seq)}</div>
  <div class="odds d">${r.odds?`<small>ODDS</small><i>@</i>${r.odds.toFixed(2)}`:""}</div></div>
  <div class="tiles">${tiles}</div>${bars}<div class="foot" style="margin-top:10px">${xiLab(p)}${oppCtx(p)}</div></div>`;
@@ -435,11 +435,11 @@ function pvHtml(){const mt=MATCH.find(x=>x.id===S.m);if(!mt||!mt.a)return"";cons
  ${A&&B?`<span>${A.fc.toFixed(1)} <span class="m">(${lvl(A.rc)})</span></span><span class="c">fouls made a game</span><span class="rt">${B.fc.toFixed(1)} <span class="m">(${lvl(B.rc)})</span></span>
  <span>${A.fd.toFixed(1)} <span class="m">(${lvl(A.rd)})</span></span><span class="c">fouled a game</span><span class="rt">${B.fd.toFixed(1)} <span class="m">(${lvl(B.rd)})</span></span>`:""}</div>
  <p class="pvn">${f?(f.c?`Referee ${esc(f.n)}: ${f.c.toFixed(2)} cards a game (${f.c>=3.8?"strict":f.c<=3?"lenient":"average"}).`:`Referee ${esc(f.n)}.`):"Referee not announced yet."} ${A&&B?(A.rc>=1.1&&B.rd>=1.1?`${esc(TN[mt.a])} foul a lot and ${esc(TN[mt.b])} get fouled a lot: look at ${esc(TN[mt.b])} players to be fouled.`:B.rc>=1.1&&A.rd>=1.1?`${esc(TN[mt.b])} foul a lot and ${esc(TN[mt.a])} get fouled a lot: look at ${esc(TN[mt.a])} players to be fouled.`:""):""} Foul rates are estimates from players' last 10 games.</p>${dpCard(mt)}</div>`}
-function dpCard(mt){const d=EX.dp&&EX.dp[mt.id];if(!d)return"";return `<div class="dpc"><small>Second opinion · DataPitch model's top pick</small><b>${esc(d.n)} · ${esc(d.mk)}</b><span>${fmtO(d.o)} ${esc(d.b)} · their model ${d.dp}% vs market ${d.mp}% · <b class="g">+${d.dp-d.mp} pts</b></span></div>`}
+function dpCard(mt){const d=EX.dp&&EX.dp[mt.id];if(!d)return"";return `<div class="dpc"><small>Second opinion · DataPitch</small><b>${esc(d.n)} · ${esc(d.mk)}</b><span>${fmtO(d.o)} ${esc(d.b)} · their model ${d.dp}% vs market ${d.mp}% · <b class="g">+${d.dp-d.mp} pts</b></span></div>`}
 function pickImage(r){const c=document.createElement("canvas"),W=1080,H=1350;c.width=W;c.height=H;const g=c.getContext("2d");
  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#0d2a1c");bg.addColorStop(1,"#06120c");g.fillStyle=bg;g.fillRect(0,0,W,H);
  const p=r.p,F=(w,sz)=>`italic ${w} ${sz}px "Barlow Condensed", Inter, sans-serif`;
- g.fillStyle="#5ef08c";g.beginPath();g.roundRect(70,80,330,80,14);g.fill();g.fillStyle="#05210f";g.font=F(800,52);g.fillText("BEST PICK",95,140);
+ g.fillStyle="#5ef08c";g.beginPath();g.roundRect(70,80,560,80,14);g.fill();g.fillStyle="#05210f";g.font=F(800,52);g.fillText("PROPSFINDER PICK",95,140);
  g.fillStyle="#8fae9c";g.font='600 34px Inter, sans-serif';g.fillText(`${TN[p.t]} · ${opp(p.t)}`.toUpperCase().slice(0,44),70,230);
  g.fillStyle="#eef7f1";let nm=p.n.split(" ").slice(1).join(" ")||p.n;let sz=170;g.font=F(800,sz);while(g.measureText(nm.toUpperCase()).width>W-140&&sz>80){sz-=8;g.font=F(800,sz)}g.fillText(nm.toUpperCase(),70,400);
  g.fillStyle="#5ef08c";g.beginPath();g.roundRect(70,440,W-140,90,45);g.fill();g.fillStyle="#05210f";g.font=F(800,56);g.fillText(pill().toUpperCase(),110,505);
@@ -451,7 +451,7 @@ function pickImage(r){const c=document.createElement("canvas"),W=1080,H=1350;c.w
  g.fillStyle="#5ef08c";g.font=F(800,60);g.fillText("PROPS FINDER",70,1260);g.fillStyle="#8fae9c";g.font='500 26px Inter, sans-serif';g.fillText("18+ · Gamble responsibly · BeGambleAware.org",70,1305);
  return c}
 function sharePick(){if(!HERO)return;const c=pickImage(HERO);c.toBlob(b=>{const f=new File([b],"pick.png",{type:"image/png"});
- if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Best pick"}).catch(()=>{});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:"Propsfinder pick"}).catch(()=>{});
  else{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="props-finder-pick.png";a.click()}},"image/png")}
 let OF="d";try{OF=localStorage.getItem("pfof")||"d"}catch(e){}
 const FR=[[1,10],[1,8],[1,7],[1,6],[1,5],[2,9],[1,4],[2,7],[3,10],[1,3],[4,11],[2,5],[4,9],[1,2],[8,15],[4,7],[8,13],[4,6],[8,11],[4,5],[5,6],[10,11],[1,1],[11,10],[6,5],[5,4],[11,8],[6,4],[13,8],[7,4],[15,8],[2,1],[9,4],[5,2],[11,4],[3,1],[10,3],[7,2],[4,1],[9,2],[5,1],[11,2],[6,1],[7,1],[8,1],[10,1],[12,1],[14,1],[16,1],[20,1]];
@@ -469,7 +469,7 @@ function draw(){
  const r=rows();ROWS=r;
  const pool=r.filter(x=>x.n>=6);
  const hp=pool.length?pool:r;
- $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Next best #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · ${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
+ $("hero").innerHTML=hero(hp[0])+(hp.length>2?`<div class="nx">${hp.slice(1,3).map((x,i)=>`<div class="nc"><small>Propsfinder #${i+2}</small><b>${esc(x.p.n)}</b><div class="k ${cls(x.hr)}">${x.h}/${x.n}</div><span>${cb(x.p.t,1)}${esc(TN[x.p.t])}${x.odds?` · ${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:""}</span></div>`).join("")}</div>`:"");
  $("lt").textContent=`${r.length} players · ${pill()}`;
  $("ofb").textContent=OF==="d"?"1.50":"1/2";
  const nx=MATCH.filter(m=>m.a&&koMs(m)>Date.now()).sort((a,b)=>koMs(a)-koMs(b))[0],lvN=MATCH.filter(m=>m.a&&cdTxt(m)==="LIVE").length;
@@ -479,7 +479,7 @@ function draw(){
  $("bld").innerHTML=pvHtml()+bldHtml();
  const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
  const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
- $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Best pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:"no odds"}</span>${EX.dp&&EX.dp[m.id]?`<span class="dpm">DataPitch: ${esc(EX.dp[m.id].n)} ${esc(EX.dp[m.id].mk)}</span>`:""}</button>`).join("")}</div></div>`:"";
+ $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Propsfinder pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:"no odds"}</span>${EX.dp&&EX.dp[m.id]?`<span class="dpm">2nd opinion (DataPitch): ${esc(EX.dp[m.id].n)} ${esc(EX.dp[m.id].mk)}</span>`:""}</button>`).join("")}</div></div>`:"";
  $("stb").setAttribute("aria-pressed",S.st);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
  $("list").innerHTML=r.length?r.map((x,i)=>{
   const p=x.p,c=cls(x.hr),on=SLIP.some(s=>s.k===key(p));
