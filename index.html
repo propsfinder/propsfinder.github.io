@@ -147,7 +147,7 @@ body.has-slip{padding-bottom:70px}
 <div class="wrap ctl">
 <div class="scroll tabs" id="mk" role="group" aria-label="Market"></div>
 <div class="row2"><div class="row2" id="ln" role="group" aria-label="Line"></div><input class="srch" id="q" type="search" placeholder="Search player" aria-label="Search player"></div>
-<div class="chips"><button class="tg" id="xib" aria-pressed="true">Expected XI</button><button class="tg" id="stb" aria-pressed="false">60+ mins</button><button class="tg" id="bkb" aria-pressed="false" title="Starters who hit this line in every one of their last 8+ games">🔒 Bankers</button><button class="tg" id="ssb" aria-pressed="false" title="Bench players, judged only on games they came on as a sub">Super sub</button><button class="tg" id="upb" aria-pressed="true">Upcoming only</button><button class="tg" id="odb" aria-pressed="false">Has odds</button><button class="tg" id="fvb" aria-pressed="false">★ My players</button>
+<div class="chips"><button class="tg" id="xib" aria-pressed="true">Expected XI</button><button class="tg" id="stb" aria-pressed="false">60+ mins</button><button class="tg" id="bkb" aria-pressed="false" title="Starters who hit this line in every one of their last 8+ games">🔒 Bankers</button><button class="tg" id="ssb" aria-pressed="false" title="Bench players, judged only on games they came on as a sub">Super sub</button><button class="tg" id="upb" aria-pressed="true">Upcoming only</button><button class="tg" id="vmb" aria-pressed="true" title="Hide short prices: only legs worth @1.40 or more">💰 Value mode</button><button class="tg" id="odb" aria-pressed="false">Has odds</button><button class="tg" id="fvb" aria-pressed="false">★ My players</button>
 <select class="sel" id="so" aria-label="Sort by"><option value="hit">Sort: hit rate</option><option value="val">Sort: value</option><option value="avg">Sort: average</option><option value="form">Sort: form</option><option value="streak">Sort: streak</option></select></div>
 </div>
 
@@ -267,7 +267,7 @@ const LG=["All","Premier League","La Liga","Serie A","Bundesliga"];
 const MK={shots:{n:"Shots",l:[1,2,3,4],o:"shots",lab:"Shots"},sot:{n:"On target",l:[1,2,3],o:null,lab:"Shots on target"},
  ib:{n:"In box",l:[1,2,3],o:null,lab:"Shots inside the box"},ob:{n:"Outside box",l:[1,2],o:null,lab:"Shots outside the box"},hd:{n:"Headers",l:[1,2],o:null,lab:"Headed shots"},
  fouls:{n:"Fouls",l:[1,2,3],o:"fouls",lab:"Fouls committed"},tk:{n:"Tackles",l:[1,2,3],o:null,lab:"Tackles"},fw:{n:"Fouled",l:[1,2,3,4],o:"fw",lab:"Fouls won"},card:{n:"Booked",l:[1],o:"card",lab:"To be booked"},mu:{n:"Matchups",l:[1],o:null,lab:"Fouled v fouler"}};
-const S={g:"All",m:"all",k:"sot",l:1,q:"",st:false,up:true,od:false,so:"hit",xi:true,fav:false};
+const S={g:"All",m:"all",k:"sot",l:1,q:"",st:false,up:true,od:false,so:"hit",xi:true,fav:false,vm:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem("pf3")||"{}"));S.q="";S.up=true}catch(e){}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -313,10 +313,11 @@ function rows(){
   else if(S.k==="card"){if(p.ck==null)continue;h=p.ck;n=p.cn}
   else{seq=p[S.k];if(!seq||!seq.length)continue;n=seq.length;h=seq.filter(v=>v>=S.l).length;avg=seq.reduce((a,b)=>a+b,0)/n}
   const odds=S.l===1&&mk.o?p.o[mk.o]:null;
-  const hr=h/n, edge=odds?hr-1/odds:null;
+  const hr=h/n, edge=odds?hr-1/odds:null, fair=(n+2)/(h+1);
+  if(S.vm&&S.k!=="card"&&!q&&((odds&&odds<1.4)||(!odds&&fair<1.4)))continue;
   if(S.od&&S.l===1&&mk.o&&!odds)continue;
   if(S.bk&&!isBank(p,h,n))continue;
-  out.push({p,h,n,hr,seq,avg,odds,edge,fm:f3(seq),sk:seq?streak(seq,S.l):0});
+  out.push({p,h,n,hr,seq,avg,odds,edge,fair,fm:f3(seq),sk:seq?streak(seq,S.l):0});
  }
  const sh=x=>(x.h+1)/(x.n+2)*(S.k==="card"?refF(x.p.t):1);const base=(a,b)=>sh(b)-sh(a)||b.hr-a.hr||(b.edge??-9)-(a.edge??-9)||b.n-a.n||(b.avg??0)-(a.avg??0);
  const f={hit:base,val:(a,b)=>(b.edge??-9)-(a.edge??-9)||base(a,b),avg:(a,b)=>(b.avg??0)-(a.avg??0)||base(a,b),form:(a,b)=>b.fm-a.fm||base(a,b),streak:(a,b)=>b.sk-a.sk||base(a,b)}[S.so]||base;
@@ -333,7 +334,7 @@ function hero(r){HERO=r;
  const tiles=[
   `<div class="tile"><small>Hit rate</small><b class="d ${cls(r.hr)}">${r.h}/${r.n}</b><span>${pct(r.hr)}% of games played</span></div>`,
   r.avg!=null?`<div class="tile"><small>Average</small><b class="d">${r.avg.toFixed(1)}</b><span>a game · ${p.m} mins avg</span></div>`:`<div class="tile"><small>Minutes</small><b class="d">${p.m}'</b><span>avg a game</span></div>`,
-  r.odds?`<div class="tile"><small>Value</small><b class="d ${r.edge>=0?"g":"r"}">${edgeTxt(r.edge)}</b><span>hit ${pct(r.hr)}% · odds imply ${pct(1/r.odds)}%</span></div>`:`<div class="tile"><small>Value</small><b class="d m">—</b><span>no odds for this line</span></div>`].join("");
+  r.odds?`<div class="tile"><small>Value</small><b class="d ${r.edge>=0?"g":"r"}">${edgeTxt(r.edge)}</b><span>hit ${pct(r.hr)}% · odds imply ${pct(1/r.odds)}%</span></div>`:`<div class="tile"><small>Fair price</small><b class="d">@${r.fair.toFixed(2)}</b><span>value if bet365 pays more</span></div>`].join("");
  return `<div class="hero"><div class="hh"><span class="badge d">PROPSFINDER PICK</span><button class="shr" data-shp="1" aria-label="Share this pick as an image">Share pick ↗</button><span class="meta">${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</span></div>
  <div class="hh"><div><div class="hn d"><small>${esc(rest.length?first:"")}</small>${esc(last)}</div><span class="pill d">${esc(pill())}</span>${form(r.seq)}</div>
  <div class="odds d">${r.odds?`<small>ODDS</small><i>@</i>${r.odds.toFixed(2)}`:""}</div></div>
@@ -400,13 +401,19 @@ let GLEGS=[];
 function refF(t){const f=ref(t);return f&&f.c?Math.max(.75,Math.min(1.3,f.c/3.8)):1}
 function isBank(p,h,n){return n>=8&&h===n&&p.xi===1}
 function gbHtml(mt){const conf=EX.conf[mt.a]&&EX.conf[mt.b];const L=[];
+ const VL={shots:[1,2,3],sot:[1,2],fouls:[1,2],fw:[1,2,3],tk:[1,2,3]};
  for(const p of P){if(p.t!==mt.a&&p.t!==mt.b)continue;if(hasXI(p.t)?p.xi!==1:p.m<60)continue;
-  for(const k of ["shots","sot","fouls","fw","tk"]){const s=p[k];if(!s||s.length<6)continue;const h=s.filter(v=>v>=1).length;L.push({p,k,h,n:s.length,sh:(h+1)/(s.length+2),o:MK[k]&&MK[k].o?p.o[MK[k].o]||null:null})}
-  if(p.ck!=null&&p.cn>=6){const sh=Math.min(.95,(p.ck+1)/(p.cn+2)*refF(p.t));L.push({p,k:"card",h:p.ck,n:p.cn,sh,o:p.o.card||null})}}
- L.sort((a,b)=>b.sh-a.sh);const used=new Set(),pt={};GLEGS=[];
- for(const x of L){if(GLEGS.length>=3)break;if(used.has(x.p.n))continue;if((pt[x.p.t]||0)>=2)continue;if(GLEGS.some(g=>g.k===x.k)&&L.length>20&&GLEGS.length<2&&x.k===GLEGS[0].k&&false)continue;GLEGS.push(x);used.add(x.p.n);pt[x.p.t]=(pt[x.p.t]||0)+1}
- if(GLEGS.length<3)return"";const ch=GLEGS.reduce((a,x)=>a*x.sh,1),allO=GLEGS.every(x=>x.o),od=allO?GLEGS.reduce((a,x)=>a*x.o,1):null;
- return `<div class="gb"><div class="gbh"><b>GAME BUILDER</b><small>${conf?"Confirmed starters":"Expected starters"} · best 3 legs in ${esc(mt.h)}</small></div>${GLEGS.map(x=>`<div class="lg">${cb(x.p.t,1)}<div><b>${esc(x.p.n)} · ${esc(MK[x.k].lab)}${x.k==="card"?"":" 1+"}</b><small>${x.h} of last ${x.n}${x.k==="card"&&refF(x.p.t)>1.05?" · strict ref":""}</small></div><em>${x.o?fmtO(x.o):"—"}</em></div>`).join("")}<div class="btot"><div><small>Odds</small><b>${od?fmtO(od):"some unpriced"}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div></div><button class="badd" data-gad="1">Add all 3 to slip</button></div>`}
+  for(const k of ["shots","sot","fouls","fw","tk"]){const s=p[k];if(!s||s.length<6)continue;
+   for(const l of (S.vm?VL[k]:[1])){const h=s.filter(v=>v>=l).length,sh=(h+1)/(s.length+2),fair=1/sh;
+    const o=l===1&&MK[k]&&MK[k].o?p.o[MK[k].o]||null:null;
+    if(S.vm){const pr=o||fair;if(pr<1.4||pr>2.6)continue}
+    L.push({p,k,l,h,n:s.length,sh,o,fair})}}
+  if(!S.vm&&p.ck!=null&&p.cn>=6){const sh=Math.min(.95,(p.ck+1)/(p.cn+2)*refF(p.t));L.push({p,k:"card",l:1,h:p.ck,n:p.cn,sh,o:p.o.card||null,fair:1/sh})}}
+ L.sort((a,b)=>b.sh-a.sh);const used=new Set(),pt={},kc={};GLEGS=[];
+ for(const x of L){if(GLEGS.length>=3)break;if(used.has(x.p.n))continue;if((pt[x.p.t]||0)>=2)continue;if(S.vm&&(kc[x.k]||0)>=2)continue;GLEGS.push(x);used.add(x.p.n);pt[x.p.t]=(pt[x.p.t]||0)+1;kc[x.k]=(kc[x.k]||0)+1}
+ if(GLEGS.length<3)return S.vm?`<div class="gb"><div class="gbh"><b>GAME BUILDER</b><small>Value mode · not enough legs at @1.40+ in ${esc(mt.h)}</small></div></div>`:"";
+ const ch=GLEGS.reduce((a,x)=>a*x.sh,1),od=GLEGS.reduce((a,x)=>a*(x.o||x.fair),1),est=GLEGS.some(x=>!x.o);
+ return `<div class="gb"><div class="gbh"><b>GAME BUILDER</b><small>${conf?"Confirmed starters":"Expected starters"} · ${S.vm?"value legs @1.40+":"best 3 legs"} in ${esc(mt.h)}</small></div>${GLEGS.map(x=>`<div class="lg">${cb(x.p.t,1)}<div><b>${esc(x.p.n)} · ${esc(MK[x.k].lab)}${x.k==="card"?"":" "+x.l+"+"}</b><small>${x.h} of last ${x.n}${x.o?"":" · bet if price ≥ "+fmtO(x.fair)}${x.k==="card"&&refF(x.p.t)>1.05?" · strict ref":""}</small></div><em>${x.o?fmtO(x.o):"fair "+fmtO(x.fair)}</em></div>`).join("")}<div class="btot"><div><small>${est?"Fair odds":"Odds"}</small><b>${fmtO(od)}</b></div><div><small>Chance*</small><b>${pct(ch)}%</b></div></div>${est?`<small style="display:block;color:var(--mut);font-size:11px;margin:6px 0">Fair odds = what his hit rate is worth. If bet365 pays more, it's value; if less, skip.</small>`:""}<button class="badd" data-gad="1">Add all 3 to slip</button></div>`}
 function waText(){return "Propsfinder slip:\n"+SLIP.map(x=>`• ${x.n} – ${x.lab}${x.o?` @${x.o.toFixed(2)}`:""}`).join("\n")+"\nhttps://propsfinder.github.io"}
 function slipHtml(){
  if(!SLIP.length){document.body.classList.remove("has-slip");return""}
@@ -539,14 +546,14 @@ function draw(){
  const ms=MATCH.filter(m=>m.a&&(S.m==="all"||m.id===S.m)&&(S.g==="All"||m.lg===S.g)&&!(S.up&&started(m)));
  const bp=S.m==="all"?ms.map(m=>{const c=r.filter(x=>(x.p.t===m.a||x.p.t===m.b)&&x.n>=5);return c.length?[m,c[0]]:null}).filter(Boolean):[];
  $("bpg").innerHTML=bp.length>1?`<div class="bpg"><h3>Propsfinder pick in each game</h3><div class="bl">${bp.map(([m,x])=>`<button class="bc" data-m="${m.id}"><small>${esc(m.h)} · ${esc((m.s||"").slice(0,5))}</small><b>${esc(x.p.n)}</b><span class="k ${cls(x.hr)}">${x.h}/${x.n}</span> <span>${x.odds?`${fmtO(x.odds)} · ${edgeTxt(x.edge)}`:"no odds"}</span>${EX.dp&&EX.dp[m.id]?`<span class="dpm">2nd opinion (DataPitch): ${esc(EX.dp[m.id].n)} ${esc(EX.dp[m.id].mk)}</span>`:""}</button>`).join("")}</div></div>`:"";
- $("stb").setAttribute("aria-pressed",S.st);$("ssb").setAttribute("aria-pressed",!!S.ss);$("bkb").setAttribute("aria-pressed",!!S.bk);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("odb").classList.toggle("na",!(S.l===1&&MK[S.k]&&MK[S.k].o));$("odb").title=S.l===1?"":"Odds are only for 1+ lines";$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
+ $("stb").setAttribute("aria-pressed",S.st);$("ssb").setAttribute("aria-pressed",!!S.ss);$("bkb").setAttribute("aria-pressed",!!S.bk);$("xib").setAttribute("aria-pressed",S.xi);$("upb").setAttribute("aria-pressed",S.up);$("odb").setAttribute("aria-pressed",S.od);$("vmb").setAttribute("aria-pressed",!!S.vm);$("odb").classList.toggle("na",!(S.l===1&&MK[S.k]&&MK[S.k].o));$("odb").title=S.l===1?"":"Odds are only for 1+ lines";$("fvb").setAttribute("aria-pressed",S.fav);$("so").value=S.so;
  $("list").innerHTML=r.length?r.map((x,i)=>{
   const p=x.p,c=cls(x.hr),on=SLIP.some(s=>s.k===key(p));
   const mini=x.seq?`<div class="mini">${x.seq.map(v=>`<i class="${v>=S.l?"h":""}">${v}</i>`).join("")}</div>`:"";
   const chips=[x.avg!=null?`<span class="chip">${x.avg.toFixed(1)} avg</span>`:"",`<span class="chip">${p.m}' a game</span>`,
 
    x.n<6?`<span class="chip s">only ${x.n} games</span>`:"",p.xi===0?xiLab(p):"",oppCtx(p)].join("");
-  return `<div class="p"><div class="pn"><div class="nm"><button class="star ${isFav(p)?"on":""}" data-fav="${i}" aria-label="${isFav(p)?"Unfollow":"Follow"} ${esc(p.n)}" aria-pressed="${isFav(p)}">${isFav(p)?"★":"☆"}</button><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${isBank(p,x.h,x.n)&&S.k!=="card"?`<span class="bkk" title="Hit in every one of his last ${x.n} games and starting">🔒</span>`:""}${x.sk>=5?`<span class="sk" title="Hit in his last ${x.sk} games in a row">🔥${x.sk}</span>`:""}${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))} ${mOf(p.t)?cdSpan(mOf(p.t)):""}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">${fmtO(x.odds)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:""}</div>${mini}<div class="foot">${chips}</div></div>`;
+  return `<div class="p"><div class="pn"><div class="nm"><button class="star ${isFav(p)?"on":""}" data-fav="${i}" aria-label="${isFav(p)?"Unfollow":"Follow"} ${esc(p.n)}" aria-pressed="${isFav(p)}">${isFav(p)?"★":"☆"}</button><button class="pnb" data-pi="${i}">${esc(p.n)}</button>${isBank(p,x.h,x.n)&&S.k!=="card"?`<span class="bkk" title="Hit in every one of his last ${x.n} games and starting">🔒</span>`:""}${x.sk>=5?`<span class="sk" title="Hit in his last ${x.sk} games in a row">🔥${x.sk}</span>`:""}${p.xi===1?`<span class="xi ${EX.conf[p.t]?"c":""}">${EX.conf[p.t]?"XI ✓":"XI"}</span>`:""}${form(x.seq)}<small>${cb(p.t,1)}${esc(TN[p.t])} · ${esc(p.p)}</small><span class="op">${esc(opp(p.t))} ${mOf(p.t)?cdSpan(mOf(p.t)):""}</span></div><button class="add" data-add="${i}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} slip">${on?"✓":"+"}</button></div><div class="ps"><b class="${c}">${x.h}/${x.n}</b><span>${pct(x.hr)}%</span>${x.odds?`<span class="pr">${fmtO(x.odds)}<em class="${x.edge>=0?"g":"r"}">${edgeTxt(x.edge)}</em></span>`:`<span class="pr" title="Fair price from his hit rate: bet only if the bookie pays this or more">fair @${x.fair.toFixed(2)}</span>`}</div>${mini}<div class="foot">${chips}</div></div>`;
  }).join(""):`<p class="empty">${S.up&&MATCH.filter(m=>m.a).every(started)?"All of today's games have kicked off. Turn off \"Upcoming only\" to see everyone.":(()=>{const mt=MATCH.find(x=>x.id===S.m);return mt&&mt.a&&S.k!=="card"&&!P.some(p=>(p.t===mt.a||p.t===mt.b)&&p[S.k])?`${MK[S.k].n} stats aren't loaded for ${mt.h} yet. Pick another market or game.`:"No players match. Clear the search or turn off a filter."})()}</p>`;
  try{localStorage.setItem("pf3",JSON.stringify({g:S.g,m:S.m,k:S.k,l:S.l,st:S.st,od:S.od,so:S.so,xi:S.xi}))}catch(e){}
  drawSlip();
@@ -558,7 +565,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.mua!=null){const x=pairs()[+b.dataset.mua];if(!x)return;const L=[[x.p,"fw"],[x.d,"fouls"]].map(([p,k])=>{const seq=p[k],h=seq.filter(v=>v>=1).length;return{k:`${p.t}|${p.n}|${k}|1`,t:p.t,n:p.n,lab:`${MK[k].lab} 1+`,h,c:seq.length,hr:h/seq.length,o:p.o[MK[k].o]||null}});
   const all=L.every(l=>SLIP.some(s=>s.k===l.k));if(all){SLIP=SLIP.filter(s=>!L.some(l=>l.k===s.k));toast("Duel removed")}else{L.forEach(l=>{if(!SLIP.some(s=>s.k===l.k))SLIP.push(l)});toast("Duel added ✓")}draw();return}
  if(b.dataset.mv){document.body.dataset.mv=b.dataset.mv;document.querySelectorAll("#mvt button").forEach(x=>x.setAttribute("aria-pressed",x===b));window.scrollTo({top:$("mvt").offsetTop-8,behavior:"smooth"});return}
- if(b.dataset.gad){for(const x of GLEGS){const k=`${x.p.t}|${x.p.n}|${x.k}|1`;if(!SLIP.some(s=>s.k===k))SLIP.push({k,t:x.p.t,n:x.p.n,lab:x.k==="card"?MK.card.lab:`${MK[x.k].lab} 1+`,h:x.h,c:x.n,hr:x.h/x.n,o:x.o})}OPEN=true;toast("Game builder added ✓");draw();return}
+ if(b.dataset.gad){for(const x of GLEGS){const k=`${x.p.t}|${x.p.n}|${x.k}|${x.l||1}`;if(!SLIP.some(s=>s.k===k))SLIP.push({k,t:x.p.t,n:x.p.n,lab:x.k==="card"?MK.card.lab:`${MK[x.k].lab} ${x.l||1}+`,h:x.h,c:x.n,hr:x.h/x.n,o:x.o})}OPEN=true;toast("Game builder added ✓");draw();return}
  if(b.dataset.wa){window.open("https://wa.me/?text="+encodeURIComponent(waText()),"_blank");return}
  if(b.dataset.rm!=null){SLIP.splice(+b.dataset.rm,1);draw();return}
  if(b.dataset.slip){OPEN=!OPEN;drawSlip();return}
@@ -584,7 +591,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.g){S.g=b.dataset.g;S.m="all"}else if(b.dataset.m)S.m=b.dataset.m;else if(b.dataset.k)S.k=b.dataset.k;else if(b.dataset.l)S.l=+b.dataset.l;else return;
  draw();
 });
-$("stb").addEventListener("click",()=>{S.st=!S.st;draw()});$("bkb").addEventListener("click",()=>{S.bk=!S.bk;draw()});$("ssb").addEventListener("click",()=>{S.ss=!S.ss;if(S.ss&&!["shots","sot","fouls","fw"].includes(S.k))S.k="shots";toast(S.ss?"Super sub: bench players, judged on their sub cameos only":"Super sub off");draw()});$("xib").addEventListener("click",()=>{S.xi=!S.xi;draw()});$("upb").addEventListener("click",()=>{S.up=!S.up;draw()});$("odb").addEventListener("click",()=>{S.od=!S.od;draw()});$("fvb").addEventListener("click",()=>{S.fav=!S.fav;draw()});$("so").addEventListener("change",e=>{S.so=e.target.value;draw()});
+$("stb").addEventListener("click",()=>{S.st=!S.st;draw()});$("bkb").addEventListener("click",()=>{S.bk=!S.bk;draw()});$("ssb").addEventListener("click",()=>{S.ss=!S.ss;if(S.ss&&!["shots","sot","fouls","fw"].includes(S.k))S.k="shots";toast(S.ss?"Super sub: bench players, judged on their sub cameos only":"Super sub off");draw()});$("xib").addEventListener("click",()=>{S.xi=!S.xi;draw()});$("upb").addEventListener("click",()=>{S.up=!S.up;draw()});$("odb").addEventListener("click",()=>{S.od=!S.od;draw()});$("vmb").addEventListener("click",()=>{S.vm=!S.vm;toast(S.vm?"Value mode on: short prices hidden, game builder uses bigger lines":"Value mode off");draw()});$("fvb").addEventListener("click",()=>{S.fav=!S.fav;draw()});$("so").addEventListener("change",e=>{S.so=e.target.value;draw()});
 $("q").addEventListener("input",e=>{S.q=e.target.value;draw()});
 document.addEventListener("input",e=>{if(e.target.id==="stki"){const st=parseFloat(e.target.value),o=SLIP.reduce((a,x)=>a*(x.o||1),1);$("retn").innerHTML=st>0?`€${st.toFixed(2)} returns <b class="g">€${(st*o).toFixed(2)}</b> (profit €${(st*o-st).toFixed(2)})`:"Enter a stake to see your returns."}});
 document.addEventListener("change",e=>{if(e.target.id==="budi"){BUD=parseFloat(e.target.value)||0;saveBets();drawMB()}});
